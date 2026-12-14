@@ -22,6 +22,7 @@ USER_AGENT = "veasel-aur-package-updater"
 TAG_PATTERN = re.compile(r"^v(?P<version>\d+\.\d+\.\d+(?:-next\.\d+)?)$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 GIT_SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+DESKTOP_DEB_ARCHES = ("x86_64", "amd64")
 
 
 def request(url: str) -> bytes:
@@ -161,15 +162,20 @@ def validate_desktop_manifest(
         or desktop.get("kind") != "desktop-installer"
     ):
         raise ValueError("Release manifest does not declare a successful x86_64 Linux Desktop installer")
-    asset_name = f"veasel-desktop-{version}-linux-amd64.deb"
+    candidate_names = tuple(
+        f"veasel-desktop-{version}-linux-{arch}.deb" for arch in DESKTOP_DEB_ARCHES
+    )
     desktop_names = desktop.get("assets")
     if (
         not isinstance(desktop_names, list)
         or not all(isinstance(name, str) for name in desktop_names)
-        or desktop_names.count(asset_name) != 1
         or len(desktop_names) != len(set(desktop_names))
     ):
         raise ValueError("Release manifest Linux Desktop assets are missing or inconsistent")
+    matched_names = [name for name in candidate_names if name in desktop_names]
+    if len(matched_names) != 1:
+        raise ValueError("Release manifest Linux Desktop assets are missing or inconsistent")
+    asset_name = matched_names[0]
     assets = manifest.get("assets")
     matching = [
         item for item in assets
@@ -206,11 +212,26 @@ def validate_linux_bundle(archive_data: bytes) -> None:
             raise ValueError(f"Linux release archive entry is not a regular file: {name}")
 
 
-def replace_pkg_metadata(path: Path, version: str, hashes: list[str]) -> None:
+def desktop_deb_arch(asset_name: str, version: str) -> str:
+    for arch in DESKTOP_DEB_ARCHES:
+        if asset_name == f"veasel-desktop-{version}-linux-{arch}.deb":
+            return arch
+    raise ValueError(f"Unsupported Linux Desktop asset name: {asset_name}")
+
+
+def replace_pkg_metadata(
+    path: Path, version: str, hashes: list[str], *, deb_arch: str | None = None
+) -> None:
     content = path.read_text()
     content, changed = re.subn(r"(?m)^pkgver=.*$", f"pkgver={version}", content, count=1)
     if changed != 1:
         raise ValueError(f"pkgver is missing from {path}")
+    if deb_arch is not None:
+        content, changed = re.subn(
+            r"(?m)^_deb_arch=.*$", f'_deb_arch="{deb_arch}"', content, count=1
+        )
+        if changed != 1:
+            raise ValueError(f"_deb_arch is missing from {path}")
     checksum_block = "sha256sums=(\n" + "\n".join(f"  '{digest}'" for digest in hashes) + "\n)"
     pattern = r"(?ms)^sha256sums=\(.*?^\)"
     content, changed = re.subn(pattern, lambda _match: checksum_block, content, count=1)
@@ -249,7 +270,12 @@ def update(tag: str | None) -> str:
     binary = ROOT / "create-veasel-code-bin/PKGBUILD"
     replace_pkg_metadata(binary, package_version, [sha256(linux_archive), sha256(license_file)])
     desktop_package = ROOT / "veasel-desktop-bin/PKGBUILD"
-    replace_pkg_metadata(desktop_package, package_version, [sha256(desktop_archive), sha256(license_file)])
+    replace_pkg_metadata(
+        desktop_package,
+        package_version,
+        [sha256(desktop_archive), sha256(license_file)],
+        deb_arch=desktop_deb_arch(str(desktop_asset["name"]), version),
+    )
     return tag_name
 
 

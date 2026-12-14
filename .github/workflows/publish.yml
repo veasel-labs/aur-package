@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           docker run --rm -v "$PWD:/workspace" archlinux:base-devel bash -lc '
             pacman -Syu --noconfirm --needed namcap shadow
-            pacman -S --noconfirm --needed at-spi2-core gtk3 libnotify libsecret libxss libxtst nss util-linux-libs xdg-utils
+            pacman -S --noconfirm --needed at-spi2-core gtk3 libnotify libsecret libxss libxtst nss util-linux-libs webkit2gtk-4.1 xdg-utils
             useradd --create-home builder
             for package in create-veasel-code-bin veasel-desktop-bin; do
               cp -a "/workspace/$package" "/tmp/$package"
@@ -74,10 +74,16 @@ jobs:
             veasel --help | grep -Fq "Start or reuse the local V backend"
             test -x /usr/lib/veasel-code/veasel-tui
             test -f /usr/share/veasel-code/build.json
-            test -x /opt/Veasel/veasel-desktop
-            test "$(/opt/Veasel/resources/bin/veasel --version)" = "Veasel Code $expected"
-            grep -Fxq "Exec=/opt/Veasel/veasel-desktop %U" /usr/share/applications/veasel-desktop.desktop
-            test -f /usr/share/icons/hicolor/512x512/apps/veasel-desktop.png
+            if [[ -x /usr/bin/veasel-desktop ]]; then
+              test "$(/usr/share/veasel-desktop/dist/bin/veasel --version)" = "Veasel Code $expected"
+              grep -Fxq "Exec=veasel-desktop" /usr/share/applications/veasel-desktop.desktop
+              test -f /usr/share/icons/hicolor/256x256/apps/veasel-desktop.png || test -f /usr/share/icons/hicolor/512x512/apps/veasel-desktop.png
+            else
+              test -x /opt/Veasel/veasel-desktop
+              test "$(/opt/Veasel/resources/bin/veasel --version)" = "Veasel Code $expected"
+              grep -Fxq "Exec=/opt/Veasel/veasel-desktop %U" /usr/share/applications/veasel-desktop.desktop
+              test -f /usr/share/icons/hicolor/512x512/apps/veasel-desktop.png
+            fi
           '
       - name: Update GitHub mirror
         env:
