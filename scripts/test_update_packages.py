@@ -175,27 +175,37 @@ class UpdatePackageTests(unittest.TestCase):
         version = "1.2.3-next.0"
         tag = f"v{version}"
         data = b"verified Debian Desktop installer fixture"
-        name = f"veasel-desktop-{version}-linux-amd64.deb"
-        manifest = {
-            "tag": tag,
-            "version": version,
-            "source_commit": "a" * 40,
-            "platforms": {"linux": {
-                "status": "published", "ci_result": "success", "arch": "x86_64",
-                "desktop": {
+        for arch in ("x86_64", "amd64"):
+            name = f"veasel-desktop-{version}-linux-{arch}.deb"
+            manifest = {
+                "tag": tag,
+                "version": version,
+                "source_commit": "a" * 40,
+                "platforms": {"linux": {
                     "status": "published", "ci_result": "success", "arch": "x86_64",
-                    "kind": "desktop-installer", "assets": [name],
-                },
-            }},
-            "assets": [{
-                "name": name, "platform": "linux", "arch": "x86_64",
-                "kind": "desktop-installer", "sha256": MODULE.sha256(data),
-            }],
-        }
-        self.assertEqual(
-            MODULE.validate_desktop_manifest(manifest, tag, version, "a" * 40)["sha256"],
-            MODULE.sha256(data),
-        )
+                    "desktop": {
+                        "status": "published", "ci_result": "success", "arch": "x86_64",
+                        "kind": "desktop-installer",
+                        "assets": [f"veasel-desktop-{version}-linux-x86_64.AppImage", name],
+                    },
+                }},
+                "assets": [{
+                    "name": name, "platform": "linux", "arch": "x86_64",
+                    "kind": "desktop-installer", "sha256": MODULE.sha256(data),
+                }],
+            }
+            validated = MODULE.validate_desktop_manifest(manifest, tag, version, "a" * 40)
+            self.assertEqual(validated["name"], name)
+            self.assertEqual(validated["sha256"], MODULE.sha256(data))
+        manifest["platforms"]["linux"]["desktop"]["assets"] = [
+            f"veasel-desktop-{version}-linux-x86_64.deb",
+            f"veasel-desktop-{version}-linux-amd64.deb",
+        ]
+        with self.assertRaisesRegex(ValueError, "missing or inconsistent"):
+            MODULE.validate_desktop_manifest(manifest, tag, version, "a" * 40)
+        manifest["platforms"]["linux"]["desktop"]["assets"] = [
+            f"veasel-desktop-{version}-linux-x86_64.deb",
+        ]
         manifest["platforms"]["linux"]["desktop"]["status"] = "failed"
         with self.assertRaisesRegex(ValueError, "successful x86_64 Linux Desktop"):
             MODULE.validate_desktop_manifest(manifest, tag, version, "a" * 40)
@@ -208,7 +218,7 @@ class UpdatePackageTests(unittest.TestCase):
         archive = self.make_archive(["veasel", "veasel-tui", "build.json"])
         desktop_archive = b"verified Debian Desktop installer fixture"
         license_file = b"MIT license at immutable source commit"
-        desktop_name = "veasel-desktop-1.2.3-next.0-linux-amd64.deb"
+        desktop_name = "veasel-desktop-1.2.3-next.0-linux-x86_64.deb"
         manifest = {
             "tag": tag,
             "version": "1.2.3-next.0",
@@ -270,7 +280,7 @@ class UpdatePackageTests(unittest.TestCase):
             desktop_package = root / "veasel-desktop-bin"
             desktop_package.mkdir()
             desktop_pkgbuild = desktop_package / "PKGBUILD"
-            desktop_pkgbuild.write_text("pkgver=0.1.0\npkgrel=1\nsha256sums=(\n  'old'\n)\n")
+            desktop_pkgbuild.write_text('pkgver=0.1.0\npkgrel=1\n_deb_arch="amd64"\nsha256sums=(\n  \'old\'\n)\n')
             with patch.object(MODULE, "ROOT", root), patch.object(
                 MODULE, "request", side_effect=lambda url: responses[url]
             ) as request:
@@ -282,6 +292,7 @@ class UpdatePackageTests(unittest.TestCase):
             self.assertIn(MODULE.sha256(license_file), content)
             desktop_content = desktop_pkgbuild.read_text()
             self.assertIn("pkgver=1.2.3.next.0", desktop_content)
+            self.assertIn('_deb_arch="x86_64"', desktop_content)
             self.assertIn(MODULE.sha256(desktop_archive), desktop_content)
             self.assertIn(MODULE.sha256(license_file), desktop_content)
             self.assertIn(call(api_tag), request.call_args_list)
@@ -299,6 +310,18 @@ class UpdatePackageTests(unittest.TestCase):
             self.assertIn("'" + "a" * 64 + "'", content)
             self.assertIn("'" + "b" * 64 + "'", content)
             self.assertNotIn("old", content)
+
+    def test_checksum_replacement_updates_desktop_deb_arch(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "PKGBUILD"
+            path.write_text('pkgver=0.1.0\npkgrel=1\n_deb_arch="amd64"\nsha256sums=(\n  \'old\'\n)\n')
+            MODULE.replace_pkg_metadata(path, "0.2.0.next.0", ["a" * 64, "b" * 64], deb_arch="x86_64")
+            content = path.read_text()
+            self.assertIn("pkgver=0.2.0.next.0", content)
+            self.assertIn('_deb_arch="x86_64"', content)
+            self.assertNotIn('_deb_arch="amd64"', content)
 
 
 if __name__ == "__main__":
