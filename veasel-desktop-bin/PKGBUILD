@@ -7,7 +7,7 @@ arch=('x86_64')
 url="https://veasel.dev"
 license=('MIT')
 options=('!debug' '!strip')
-depends=('at-spi2-core' 'glibc' 'gtk3' 'libnotify' 'libsecret' 'libxss' 'libxtst' 'nss' 'util-linux-libs' 'xdg-utils')
+depends=('at-spi2-core' 'glibc' 'gtk3' 'libnotify' 'libsecret' 'libxss' 'libxtst' 'nss' 'util-linux-libs' 'webkit2gtk-4.1' 'xdg-utils')
 optdepends=('libappindicator-gtk3: system tray support')
 _tag="v${pkgver//.next./-next.}"
 _release_version="${pkgver//.next./-next.}"
@@ -27,7 +27,11 @@ package() {
   local deb="${srcdir}/veasel-desktop-linux-${_deb_arch}.deb"
   local data_member
   install -d "${payload}"
-  data_member="$(ar t "${deb}" | grep -E '^data\.tar\.(zst|xz|gz)$' | head -n1)"
+  data_member="$(ar t "${deb}" | grep -E '^data\.tar\.(zst|xz|gz)$' | head -n1 || true)"
+  if [[ -z "${data_member}" ]]; then
+    echo "Missing data.tar.{zst,xz,gz} member in ${deb}" >&2
+    return 1
+  fi
   ar p "${deb}" "${data_member}" | bsdtar -xf - -C "${payload}"
 
   if [[ -d "${payload}/opt/Veasel" ]]; then

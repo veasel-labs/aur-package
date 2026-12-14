@@ -2,7 +2,7 @@
 set -euo pipefail
 
 pacman -Syu --noconfirm --needed namcap shadow
-pacman -S --noconfirm --needed at-spi2-core gtk3 libnotify libsecret libxss libxtst nss util-linux-libs xdg-utils
+pacman -S --noconfirm --needed at-spi2-core gtk3 libnotify libsecret libxss libxtst nss util-linux-libs webkit2gtk-4.1 xdg-utils
 useradd --create-home builder
 
 build_package() {
@@ -53,7 +53,7 @@ install_package() {
 			[[ "$(/usr/share/veasel-desktop/dist/bin/veasel --version)" == "Veasel Code ${expected_app_version}" ]]
 			grep -Fxq 'Exec=veasel-desktop' /usr/share/applications/veasel-desktop.desktop
 			grep -Fxq 'Terminal=false' /usr/share/applications/veasel-desktop.desktop
-			test -f /usr/share/icons/hicolor/256x256/apps/veasel-desktop.png
+			test -f /usr/share/icons/hicolor/256x256/apps/veasel-desktop.png || test -f /usr/share/icons/hicolor/512x512/apps/veasel-desktop.png
 		else
 			test -x /opt/Veasel/veasel-desktop
 			[[ "$(/opt/Veasel/resources/bin/veasel --version)" == "Veasel Code ${expected_app_version}" ]]
