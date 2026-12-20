@@ -26,6 +26,23 @@ start only the server. Linux release archives that include `veasel-tui.desktop`
 also register the CLI in desktop launchers; the entry runs in a terminal as
 the invoking user, with no autostart or privileged helper.
 
+## Optional systemd user service
+
+`veasel-code-bin` also installs an optional `systemd --user` unit at
+`/usr/lib/systemd/user/veasel-serve.service` that runs `/usr/bin/veasel serve`
+under your user session. It is disabled by default; to enable and start it:
+
+```sh
+systemctl --user enable --now veasel-serve.service
+```
+
+Check status or logs with:
+
+```sh
+systemctl --user status veasel-serve.service
+journalctl --user -u veasel-serve.service
+```
+
 ## Automated updates
 
 The scheduled candidate workflow follows Veasel's public prereleases, matches

@@ -40,6 +40,11 @@ install_package() {
 		test -x /usr/lib/veasel-code/veasel-tui
 		[[ "$(/usr/lib/veasel-code/veasel-tui --version)" == "Veasel Code Terminal ${expected_app_version}" ]]
 		test -f /usr/share/veasel-code/build.json
+		test -f /usr/lib/systemd/user/veasel-serve.service
+		grep -Fxq 'ExecStart=/usr/bin/veasel serve' /usr/lib/systemd/user/veasel-serve.service
+		grep -Fxq 'Restart=on-failure' /usr/lib/systemd/user/veasel-serve.service
+		grep -Fxq 'RestartSec=3' /usr/lib/systemd/user/veasel-serve.service
+		grep -Fxq 'WantedBy=default.target' /usr/lib/systemd/user/veasel-serve.service
 		if pacman -Ql veasel-code-bin | grep -F ' /usr/share/applications/veasel-tui.desktop' >/dev/null; then
 			test -f /usr/share/applications/veasel-tui.desktop
 			grep -Fxq 'Exec=veasel' /usr/share/applications/veasel-tui.desktop
@@ -95,6 +100,7 @@ pacman -Rns --noconfirm veasel-code-bin veasel-desktop-bin
 test ! -e /usr/bin/veasel
 test ! -e /usr/lib/veasel-code/veasel-tui
 test ! -e /usr/share/veasel-code/build.json
+test ! -e /usr/lib/systemd/user/veasel-serve.service
 test ! -e /usr/share/applications/veasel-tui.desktop
 test ! -e /usr/bin/veasel-desktop
 test ! -e /usr/share/veasel-desktop
