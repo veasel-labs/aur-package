@@ -109,7 +109,12 @@ jobs:
             cp "$package/PKGBUILD" "$package/.SRCINFO" "$directory/"
             git -C "$directory" config user.name "Ulises Jeremias"
             git -C "$directory" config user.email "ulisescf.24@gmail.com"
-            git -C "$directory" add PKGBUILD .SRCINFO
+            if [[ -f "$package/veasel-serve.service" ]]; then
+              cp "$package/veasel-serve.service" "$directory/"
+              git -C "$directory" add PKGBUILD .SRCINFO veasel-serve.service
+            else
+              git -C "$directory" add PKGBUILD .SRCINFO
+            fi
             if ! git -C "$directory" diff --cached --quiet; then
               git -C "$directory" commit -m "Update ${package_name} to $RELEASE_TAG"
               git -C "$directory" push origin master

@@ -46,6 +46,9 @@ jobs:
               for file in PKGBUILD .SRCINFO; do
                 git show "$base_sha:$package/$file" > "$previous_dir/$file"
               done
+              if git cat-file -e "$base_sha:$package/veasel-serve.service" 2>/dev/null; then
+                git show "$base_sha:$package/veasel-serve.service" > "$previous_dir/veasel-serve.service"
+              fi
               previous_pkgver="$(sed -n 's/^pkgver=//p' "$previous_dir/PKGBUILD")"
               previous_pkgrel="$(sed -n 's/^pkgrel=//p' "$previous_dir/PKGBUILD")"
               current_pkgver="$(sed -n 's/^pkgver=//p' "$package/PKGBUILD")"

@@ -277,6 +277,9 @@ class UpdatePackageTests(unittest.TestCase):
             package.mkdir()
             pkgbuild = package / "PKGBUILD"
             pkgbuild.write_text("pkgver=0.1.0\npkgrel=1\nsha256sums=(\n  'old'\n)\n")
+            service_unit = package / "veasel-serve.service"
+            service_bytes = b"[Unit]\nDescription=Veasel Code\n"
+            service_unit.write_bytes(service_bytes)
             desktop_package = root / "veasel-desktop-bin"
             desktop_package.mkdir()
             desktop_pkgbuild = desktop_package / "PKGBUILD"
@@ -290,6 +293,7 @@ class UpdatePackageTests(unittest.TestCase):
             self.assertIn("pkgver=1.2.3.next.0", content)
             self.assertIn(MODULE.sha256(archive), content)
             self.assertIn(MODULE.sha256(license_file), content)
+            self.assertIn(MODULE.sha256(service_bytes), content)
             desktop_content = desktop_pkgbuild.read_text()
             self.assertIn("pkgver=1.2.3.next.0", desktop_content)
             self.assertIn('_deb_arch="x86_64"', desktop_content)

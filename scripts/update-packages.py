@@ -268,7 +268,11 @@ def update(tag: str | None) -> str:
         raise ValueError("Linux Desktop archive digest does not match release.json")
     license_file = request(f"{RAW}/{source_commit}/LICENSE")
     binary = ROOT / "create-veasel-code-bin/PKGBUILD"
-    replace_pkg_metadata(binary, package_version, [sha256(linux_archive), sha256(license_file)])
+    cli_hashes = [sha256(linux_archive), sha256(license_file)]
+    service_unit = ROOT / "create-veasel-code-bin/veasel-serve.service"
+    if service_unit.is_file():
+        cli_hashes.append(sha256(service_unit.read_bytes()))
+    replace_pkg_metadata(binary, package_version, cli_hashes)
     desktop_package = ROOT / "veasel-desktop-bin/PKGBUILD"
     replace_pkg_metadata(
         desktop_package,
