@@ -56,7 +56,7 @@ install_package() {
 		if [[ -x /usr/bin/veasel-desktop ]]; then
 			test -x /usr/bin/veasel-desktop
 			[[ "$(/usr/share/veasel-desktop/dist/bin/veasel --version)" == "Veasel Code ${expected_app_version}" ]]
-			grep -Fxq 'Exec=veasel-desktop' /usr/share/applications/veasel-desktop.desktop
+			grep -Eq '^Exec=veasel-desktop( %U)?$' /usr/share/applications/veasel-desktop.desktop
 			grep -Fxq 'Terminal=false' /usr/share/applications/veasel-desktop.desktop
 			test -f /usr/share/icons/hicolor/256x256/apps/veasel-desktop.png || test -f /usr/share/icons/hicolor/512x512/apps/veasel-desktop.png
 		else
