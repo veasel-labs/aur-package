@@ -41,6 +41,7 @@ install_package() {
 		[[ "$(/usr/lib/veasel-code/veasel-tui --version)" == "Veasel Code Terminal ${expected_app_version}" ]]
 		test -f /usr/share/veasel-code/build.json
 		test -f /usr/lib/systemd/user/veasel-serve.service
+		grep -Fxq 'Environment="PATH=%h/.local/bin:%h/.cargo/bin:%h/.bun/bin:%h/go/bin:/usr/local/bin:/usr/bin"' /usr/lib/systemd/user/veasel-serve.service
 		grep -Fxq 'ExecStart=/usr/bin/veasel serve' /usr/lib/systemd/user/veasel-serve.service
 		grep -Fxq 'Restart=on-failure' /usr/lib/systemd/user/veasel-serve.service
 		grep -Fxq 'RestartSec=3' /usr/lib/systemd/user/veasel-serve.service
