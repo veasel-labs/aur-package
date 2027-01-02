@@ -87,11 +87,15 @@ jobs:
           '
       - name: Update GitHub mirror
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_AUTOMATION_TOKEN || github.token }}
+          HAS_AUTOMATION_TOKEN: ${{ secrets.RELEASE_AUTOMATION_TOKEN != '' }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_BRANCH: ${{ steps.release.outputs.branch }}
         run: |
           set -euo pipefail
+          if [[ "$HAS_AUTOMATION_TOKEN" != "true" ]]; then
+            echo "::notice::RELEASE_AUTOMATION_TOKEN is not configured; falling back to github.token (PR checks may require manual re-run)."
+          fi
           gh auth setup-git
           files=(create-veasel-code-bin/PKGBUILD create-veasel-code-bin/.SRCINFO veasel-desktop-bin/PKGBUILD veasel-desktop-bin/.SRCINFO)
           if git diff --quiet -- "${files[@]}"; then
